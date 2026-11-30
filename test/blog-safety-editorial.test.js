@@ -7,6 +7,7 @@ const { BLOG_ARTICLES } = require("../lib/site/blog-articles");
 const { applySafetyEditorial, safetyDates, SAFETY_ARTICLE_PATHS, SAFETY_SOURCES } = require("../lib/site/blog-safety-editorial");
 const release = require("../lib/site/blog-safety-release.json");
 const { articleDates, textContent } = require("../lib/site/blog-editorial");
+const { applyWaveOneDates } = require("../lib/site/blog-wave-one-release");
 const { inspectHtml } = require("../lib/site/structured-data");
 const { startServer, stopServer } = require("./server-test-helpers");
 
@@ -20,8 +21,11 @@ test("safety revisions are limited to 14 articles and preserve publication metad
     const expected = articleDates(article);
     assert.equal(article.publishedAt, expected.publishedAt, article.path);
     const revised = SAFETY_ARTICLE_PATHS.includes(article.path);
-    assert.equal(article.modifiedAt, revised ? release.deployedAt : expected.modifiedAt, article.path);
-    assert.equal(article.updatedLabel, revised ? "Updated November 7, 2026" : expected.updatedLabel, article.path);
+    const final = applyWaveOneDates(revised ? {
+      ...expected, modifiedAt: release.deployedAt, updatedLabel: "Updated November 7, 2026",
+    } : expected);
+    assert.equal(article.modifiedAt, final.modifiedAt, article.path);
+    assert.equal(article.updatedLabel, final.updatedLabel, article.path);
     assert.equal(applySafetyEditorial(article), article, `idempotence: ${article.path}`);
     const nodes = flatten(parseFragment(article.bodyHtml));
     const sections = nodes.filter(n => attr(n, "id") === "safety-and-sources");
@@ -39,7 +43,7 @@ test("safety revisions are limited to 14 articles and preserve publication metad
 });
 
 test("safety dates require a matching body and valid release date", () => {
-  const article = BLOG_ARTICLES.find(a => SAFETY_ARTICLE_PATHS.includes(a.path));
+  const article = articleDates(BLOG_ARTICLES.find(a => SAFETY_ARTICLE_PATHS.includes(a.path)));
   const matchingRelease = {
     ...release,
     articleBodyHashes: { [article.path]: require("node:crypto").createHash("sha256").update(article.bodyHtml).digest("hex") },

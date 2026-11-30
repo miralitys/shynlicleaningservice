@@ -91,7 +91,7 @@ test("dates do not claim an unpublished edit was deployed, and a release only up
   const pending = articleDates(changed, { deployedAt: null, articleBodyHashes: {} });
   assert.equal(pending.modifiedAt, priorDate(changed));
   assert.equal(pending.pendingContentUpdate, true);
-  if (release.deployedAt) assert.equal(changed.modifiedAt, release.deployedAt);
+  if (release.deployedAt) assert.equal(articleDates(changed, release).modifiedAt, priorDate(changed));
   const simulated = { deployedAt: "2026-10-21", articleBodyHashes: { [changed.path]: changed.editorialBodyHash } };
   const published = articleDates(changed, simulated);
   assert.equal(published.modifiedAt, "2026-10-21");
@@ -153,13 +153,16 @@ test("all blog pages expose parsable Article dates and matching sitemap lastmod;
   }
 });
 
-test("a recorded deployment date reaches schema, visible Updated and sitemap only for edited articles and their hubs", async () => {
+test("a recorded service-link editorial date reaches schema, visible Updated and sitemap before later releases", async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "shynli-blog-release-"));
   const preload = path.join(directory, "release.cjs");
   const filename = require.resolve("../lib/site/blog-editorial-release.json");
+  const waveOneFile = require.resolve("../lib/site/blog-wave-one-release.json");
   const simulated = { deployedAt: "2026-10-21", articleBodyHashes: Object.fromEntries(BLOG_ARTICLES.filter((article) => article.editorialLinkCount).map((article) => [article.path, article.editorialBodyHash])) };
   fs.writeFileSync(preload, `
     require.cache[${JSON.stringify(filename)}] = { id: ${JSON.stringify(filename)}, filename: ${JSON.stringify(filename)}, loaded: true, exports: ${JSON.stringify(simulated)} };
+    require(${JSON.stringify(waveOneFile)});
+    require.cache[${JSON.stringify(waveOneFile)}].exports = { deployedAt: null, articleBodyHashes: {} };
     const threads = require("node:worker_threads");
     const Worker = threads.Worker;
     // The HTML worker normally starts without the parent's test preloads.
@@ -175,7 +178,6 @@ test("a recorded deployment date reaches schema, visible Updated and sitemap onl
     app = await startServer({ nodeArgs: ["--require", preload] });
     const sitemap = await (await fetch(app.baseUrl + "/sitemap.xml")).text();
     for (const article of BLOG_ARTICLES) {
-      const safetyReleased = article.safetyRevisionPending === false;
       const expected = [priorDate(article), article.editorialLinkCount ? simulated.deployedAt : ""].sort().at(-1);
       const html = await (await fetch(app.baseUrl + article.path)).text();
       const schemas = inspectHtml(html).scripts.map((script) => JSON.parse(textContent(script)));
@@ -184,8 +186,11 @@ test("a recorded deployment date reaches schema, visible Updated and sitemap onl
       assert.equal(schema.dateModified, expected, article.path);
       const entry = sitemap.split(`<loc>https://shynlicleaningservice.com${article.path}</loc>`)[1]?.split("</url>")[0];
       assert.ok(entry?.includes(`<lastmod>${expected}T00:00:00.000Z</lastmod>`), article.path);
-      if (safetyReleased || expected === "2026-11-07") assert.ok(html.includes(`<time datetime="${article.modifiedAt}">${article.updatedLabel}</time>`), article.path);
-      else if (article.editorialLinkCount) assert.ok(html.includes('<time datetime="2026-10-21">Updated October 21, 2026</time>'), article.path);
+      if (expected !== article.publishedAt) {
+        const label = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Chicago" })
+          .format(new Date(`${expected}T12:00:00Z`));
+        assert.ok(html.includes(`<time datetime="${expected}">Updated ${label}</time>`), article.path);
+      }
     }
     for (const route of ["/blog", ...new Set(BLOG_ARTICLES.map((article) => article.categoryPath))]) {
       const entry = sitemap.split(`<loc>https://shynlicleaningservice.com${route}</loc>`)[1]?.split("</url>")[0];
