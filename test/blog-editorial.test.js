@@ -9,6 +9,7 @@ const path = require("node:path");
 const { parseFragment } = require("parse5");
 const { BLOG_ARTICLES } = require("../lib/site/blog-articles");
 const history = require("../lib/site/blog-content-history.json");
+const retired = require("../lib/site/blog-wave-three-redirects.json");
 const plans = require("../lib/site/blog-service-links.json");
 const release = require("../lib/site/blog-editorial-release.json");
 const waveOnePublishedDates = require("../lib/site/blog-wave-one-published-dates.json");
@@ -31,7 +32,7 @@ function links(node) {
 }
 
 test("every article has per-article Git provenance, without assuming every URL was published in April", () => {
-  assert.equal(Object.keys(history).length, BLOG_ARTICLES.length);
+  assert.deepEqual(Object.keys(history).sort(), [...BLOG_ARTICLES.map((article) => article.path), ...Object.keys(retired)].sort());
   for (const article of BLOG_ARTICLES) {
     const entry = history[article.path];
     assert.ok(validDate(entry.publishedAt), article.path);
@@ -80,7 +81,7 @@ test("contextual links use real service URLs, fit separate paragraphs and never 
     }
     assert.equal(applyServiceLinks(article).bodyHtml, article.bodyHtml, article.path);
   }
-  assert.equal(total - cityTotal, 388);
+  assert.equal(total - cityTotal, 364);
   assert.equal(cityTotal, 21);
   assert.ok(anchors.size > 25);
 });

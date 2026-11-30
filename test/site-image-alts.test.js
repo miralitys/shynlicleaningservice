@@ -131,14 +131,15 @@ test("all sitemap images have alt, and every empty alt is a reviewed decoration 
     const sitemap = await (await fetch(`${app.baseUrl}/sitemap.xml`)).text();
     const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
     let count = 0;
-    let blogCount = 0;
     for (const route of paths) {
       const response = await fetch(app.baseUrl + route);
       assert.equal(response.status, 200, route);
       const html = await response.text();
       const images = inspectImages(html, route);
       count += images.length;
-      if (route === "/blog" || route.startsWith("/blog/")) blogCount += images.length;
+      if (route === "/blog" || route.startsWith("/blog/")) {
+        assert.ok(images.length >= 2, `${route}: missing blog images`);
+      }
       for (const { node, path, alternative } of images) {
         const alt = attr(node, "alt");
         assert.notEqual(alt, undefined, `${route}: ${path}`);
@@ -149,7 +150,6 @@ test("all sitemap images have alt, and every empty alt is a reviewed decoration 
       }
     }
     assert.ok(count >= 818);
-    assert.ok(blogCount >= 466);
   } finally {
     await stopServer(app.child);
   }

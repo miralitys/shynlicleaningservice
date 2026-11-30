@@ -40,6 +40,7 @@ const { createRequestHelpers } = require("./lib/http/request");
 const { createTimingHelpers } = require("./lib/http/timing");
 const { createSiteStaticHelpers } = require("./lib/site/assets");
 const { BLOG_ARTICLES } = require("./lib/site/blog-articles");
+const BLOG_WAVE_THREE_REDIRECTS = require("./lib/site/blog-wave-three-redirects.json");
 const { citySeo, citySeoLastmod } = require("./lib/site/city-seo");
 const { pages: SERVICE_EDITORIAL_PAGES } = require("./lib/site/service-editorial-data");
 const { DEFAULT_GOOGLE_TAG_MANAGER_CONTAINER_ID } = require("./lib/site/google-tag-manager");
@@ -291,6 +292,7 @@ const QUOTE_NO_PRICE_PUBLIC_PATH = "/quote-no-price";
 const QUOTE_V2_PUBLIC_PATH = "/quote2";
 const QUOTE_PUBLIC_PATHS = new Set([QUOTE_PUBLIC_PATH, QUOTE_NO_CALCULATOR_PUBLIC_PATH, QUOTE_NO_PRICE_PUBLIC_PATH, QUOTE_V2_PUBLIC_PATH]);
 const REDIRECT_ROUTES = new Map([
+  ...Object.entries(BLOG_WAVE_THREE_REDIRECTS),
   ["/cleaners-near-me", "/service-areas"],
   ["/cleaners-near-me/ads-lp", "/service-areas"],
   ["/home2", "/"],
@@ -473,15 +475,12 @@ const BLOG_ARTICLE_PAGES = Object.freeze(
     ogDescription: article.ogDescription || article.description || article.excerpt || "",
   }))
 );
-const BLOG_ARTICLE_LEGACY_REDIRECTS = new Map(
-  BLOG_ARTICLES.map((article) => {
-    const segments = String(article.path || "")
-      .split("/")
-      .filter(Boolean);
-    const slug = segments[segments.length - 1] || "";
-    return [`/blog/${slug}`, article.path];
-  })
-);
+const BLOG_ARTICLE_LEGACY_REDIRECTS = new Map([
+  ...BLOG_ARTICLES.map(({ path }) => [`/blog/${path.split("/").at(-1)}`, path]),
+  ...Object.entries(BLOG_WAVE_THREE_REDIRECTS).map(([source, target]) => [
+    `/blog/${source.split("/").at(-1)}`, target,
+  ]),
+]);
 function toSitemapDateOnlyIso(value) {
   const raw = String(value || "").trim();
   if (!raw) return "";

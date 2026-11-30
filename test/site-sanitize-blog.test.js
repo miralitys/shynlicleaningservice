@@ -334,7 +334,7 @@ test("renders a compact inline quote panel right after the quick answer section"
 test("renders featured checklist article link on /blog/checklists", () => {
   const html = sanitizeHtml(sourceHtml, "/blog/checklists");
 
-  assert.match(html, /house-cleaning-checklist-for-busy-homeowners/);
+  assert.doesNotMatch(html, /house-cleaning-checklist-for-busy-homeowners/);
   assert.match(html, /weekly-cleaning-checklist-for-a-3-bedroom-house/);
   assert.match(html, /Start with the strongest guides in this topic\./);
 });
@@ -364,20 +364,20 @@ test("renders featured services article links on /blog/services", () => {
 test("renders long-form checklist article route with more than 3000 words", () => {
   const html = sanitizeHtml(
     sourceHtml,
-    "/blog/checklists/house-cleaning-checklist-for-busy-homeowners"
+    "/blog/checklists/weekly-cleaning-checklist-for-a-3-bedroom-house"
   );
 
   assert.match(html, /class="shynli-blog-article__crumb" href="\/blog\/checklists">Checklists<\/a>/);
-  assert.match(html, /<h1 class="shynli-blog-article__title">House Cleaning Checklist for Busy Homeowners<\/h1>/);
+  assert.match(html, /<h1 class="shynli-blog-article__title">Weekly Cleaning Checklist for a 3 Bedroom House<\/h1>/);
   assert.match(html, /Quick navigation/);
-  assert.match(html, /Quick Answer: House Cleaning Checklist for Busy Homeowners/);
-  assert.match(html, /Printable House Cleaning Checklist/);
+  assert.match(html, /Quick Answer: Weekly Cleaning Checklist for a 3 Bedroom House/);
+  assert.match(html, /Printable Weekly Cleaning Checklist/);
   assert.match(
     html,
-    /class="shynli-blog-article__toc-link" href="\/blog\/checklists\/house-cleaning-checklist-for-busy-homeowners#quick-answer" data-target-id="quick-answer"/
+    /class="shynli-blog-article__toc-link" href="\/blog\/checklists\/weekly-cleaning-checklist-for-a-3-bedroom-house#quick-answer" data-target-id="quick-answer"/
   );
   assert.match(html, /data-blog-print/);
-  assert.match(html, /Want the result without doing the whole checklist yourself\?/);
+  assert.match(html, /Need help resetting a 3 bedroom house every week\?/);
   assert.doesNotMatch(html, /Recent Posts/);
   assert.doesNotMatch(html, /All Blog Posts/);
   assert.doesNotMatch(html, /data-feed-recid="1769860233"/);

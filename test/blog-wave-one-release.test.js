@@ -74,14 +74,14 @@ test("only a recorded Wave 1 date can advance a scoped article, and future draft
   assert.equal(applyWaveOneDates(unlisted, record), unlisted);
 });
 
-test("a staged Wave 1 date reaches visible HTML, all 220 Article records and only blog sitemap entries", async (t) => {
+test("a staged Wave 1 date reaches visible HTML, all live Article records and only blog sitemap entries", async (t) => {
   const latest = new Date(BLOG_ARTICLES.map((article) => article.modifiedAt).sort().at(-1));
   latest.setUTCDate(latest.getUTCDate() + 1);
   const date = [latest.toISOString().slice(0, 10), "2026-12-01"].sort().at(-1);
   const wanted = new Set(BLOG_ARTICLES.flatMap((article) => [
     origin + article.path, origin + article.categoryPath, origin + "/blog",
   ]));
-  assert.equal(wanted.size, 233);
+  assert.equal(wanted.size, 220);
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "shynli-wave-one-release-"));
   const preload = path.join(directory, "release.cjs");
   await fs.writeFile(preload, `
@@ -105,7 +105,7 @@ test("a staged Wave 1 date reaches visible HTML, all 220 Article records and onl
     candidate = await startServer({ env, nodeArgs: ["--require", preload] });
     const original = sitemapDates(await fetchText(before, "/sitemap.xml"));
     const preview = sitemapDates(await fetchText(candidate, "/sitemap.xml"));
-    assert.equal(original.size, 307);
+    assert.equal(original.size, 294);
     assert.deepEqual([...preview.keys()], [...original.keys()]);
     for (const [url, lastmod] of original) {
       const expected = wanted.has(url) ? `${date}T00:00:00.000Z` : lastmod;
@@ -126,7 +126,7 @@ test("a staged Wave 1 date reaches visible HTML, all 220 Article records and onl
       }));
     }
     assert.equal(release.deployedAt, JSON.parse(await fs.readFile(releasePath, "utf8")).deployedAt);
-    t.diagnostic(`Preview ${date}: 220 article dates and ${wanted.size} blog lastmods updated; ${original.size - wanted.size} other sitemap entries unchanged.`);
+    t.diagnostic(`Preview ${date}: ${BLOG_ARTICLES.length} article dates and ${wanted.size} blog lastmods updated; ${original.size - wanted.size} other sitemap entries unchanged.`);
   } finally {
     if (candidate) await stopServer(candidate.child);
     if (before) await stopServer(before.child);

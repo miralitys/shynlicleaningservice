@@ -21,7 +21,7 @@ const schemas = html => nodes(parse(html), node => node.tagName === "script" && 
 test("all public footer variants have exactly five accessible, followed, new-tab profile links", async () => {
   const app = await startServer();
   try {
-    for (const route of ["/", "/naperville", "/aurora", "/pricing", "/service-areas", "/blog", "/blog/checklists/house-cleaning-checklist-for-busy-homeowners", "/services/regular-cleaning", "/quote", "/quote-no-price", "/quote-no-calculator", "/privacy-policy", "/ads", "/ads-v2", "/pricing-v2", "/service-areas-v2", "/services/deep-cleaning/ads-v2", "/services/move-in-move-out-cleaning/ads-v2"]) {
+    for (const route of ["/", "/naperville", "/aurora", "/pricing", "/service-areas", "/blog", "/blog/checklists/weekly-cleaning-checklist-for-a-3-bedroom-house", "/services/regular-cleaning", "/quote", "/quote-no-price", "/quote-no-calculator", "/privacy-policy", "/ads", "/ads-v2", "/pricing-v2", "/service-areas-v2", "/services/deep-cleaning/ads-v2", "/services/move-in-move-out-cleaning/ads-v2"]) {
       const response = await fetch(app.baseUrl + route);
       assert.equal(response.status, 200, route);
       const html = await response.text();
