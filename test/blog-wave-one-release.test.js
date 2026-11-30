@@ -38,6 +38,24 @@ test("a Wave 2 release only advances the 145 changed article paths", () => {
   }
 });
 
+test("a Wave 3 release only advances the 170 changed article paths", () => {
+  const { applyWaveThreeDates } = require("../lib/site/blog-wave-one-release");
+  assert.equal(typeof applyWaveThreeDates, "function");
+  const waveThree = require("../lib/site/blog-wave-three-release.json");
+  assert.equal(Object.keys(waveThree.articleBodyHashes).length, 170);
+  const date = "2026-12-01";
+  for (const article of BLOG_ARTICLES) {
+    const baseline = { ...article, modifiedAt: "2026-11-30" };
+    const preview = applyWaveThreeDates(baseline, { ...waveThree, deployedAt: date });
+    const scoped = Object.hasOwn(waveThree.articleBodyHashes, article.path);
+    assert.equal(preview.publishedAt, baseline.publishedAt, article.path);
+    assert.equal(preview.modifiedAt, scoped ? date : baseline.modifiedAt, article.path);
+    if (scoped) assert.equal(preview.updatedLabel, "Updated " + dateLabel(date), article.path);
+    else assert.equal(preview, baseline, article.path);
+    assert.equal(applyWaveThreeDates(baseline, { ...waveThree, deployedAt: baseline.modifiedAt }), baseline, article.path);
+  }
+});
+
 async function fetchText(server, route) {
   const response = await fetch(server.baseUrl + route, { signal: AbortSignal.timeout(30000) });
   assert.equal(response.status, 200, route);
