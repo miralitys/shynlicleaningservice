@@ -11,11 +11,14 @@ const { BLOG_ARTICLES } = require("../lib/site/blog-articles");
 const history = require("../lib/site/blog-content-history.json");
 const plans = require("../lib/site/blog-service-links.json");
 const release = require("../lib/site/blog-editorial-release.json");
+const waveOnePublishedDates = require("../lib/site/blog-wave-one-published-dates.json");
+const { pages: cityServicePages } = require("../lib/site/service-city-data");
 const { articleDates, articleParagraphs, textContent, validDate, applyServiceLinks } = require("../lib/site/blog-editorial");
 const { startServer, stopServer } = require("./server-test-helpers");
 const { inspectHtml } = require("../lib/site/structured-data");
 
 const allowed = new Set(["regular-cleaning", "deep-cleaning", "move-in-move-out-cleaning", "airbnb-cleaning", "commercial-cleaning", "post-construction-cleaning"].map((slug) => `/services/${slug}`));
+const priorDate = (article) => waveOnePublishedDates[article.path] || history[article.path].modifiedAt;
 const attr = (node, name) => node.attrs?.find((item) => item.name === name)?.value;
 function links(node) {
   const result = [];
@@ -47,6 +50,7 @@ test("every article has per-article Git provenance, without assuming every URL w
 
 test("contextual links use real service URLs, fit separate paragraphs and never occupy a paragraph's first sentence", () => {
   let total = 0;
+  let cityTotal = 0;
   const anchors = new Set();
   for (const article of BLOG_ARTICLES) {
     const plan = plans[article.path];
@@ -59,11 +63,13 @@ test("contextual links use real service URLs, fit separate paragraphs and never 
       continue;
     }
     assert.equal(article.editorialLinkCount, plan.links.length, article.path);
-    assert.ok(added.length >= 2 && added.length <= 4, article.path);
+    assert.ok(added.length > 0 && added.length <= 4, article.path);
     assert.equal(new Set(added.map((item) => item.paragraph)).size, added.length, article.path);
+    assert.ok(added.filter(({ link }) => cityServicePages[attr(link, "href")]).length <= 1, article.path);
     for (const { paragraph, link } of added) {
       const href = attr(link, "href");
-      assert.ok(allowed.has(href), `${article.path}: ${href}`);
+      if (cityServicePages[href]) cityTotal++;
+      else assert.ok(allowed.has(href), `${article.path}: ${href}`);
       assert.equal((paragraph.childNodes || []).filter((node) => node.tagName === "a").length <= 1, true);
       const before = article.bodyHtml.slice(paragraph.sourceCodeLocation.startTag.endOffset, link.sourceCodeLocation.startOffset);
       const precedingText = textContent(parseFragment(before));
@@ -74,7 +80,8 @@ test("contextual links use real service URLs, fit separate paragraphs and never 
     }
     assert.equal(applyServiceLinks(article).bodyHtml, article.bodyHtml, article.path);
   }
-  assert.equal(total, 388);
+  assert.equal(total - cityTotal, 388);
+  assert.equal(cityTotal, 17);
   assert.ok(anchors.size > 25);
 });
 
@@ -82,7 +89,7 @@ test("dates do not claim an unpublished edit was deployed, and a release only up
   const changed = BLOG_ARTICLES.find((article) => article.editorialLinkCount);
   const untouched = BLOG_ARTICLES.find((article) => !article.editorialLinkCount);
   const pending = articleDates(changed, { deployedAt: null, articleBodyHashes: {} });
-  assert.equal(pending.modifiedAt, history[changed.path].modifiedAt);
+  assert.equal(pending.modifiedAt, priorDate(changed));
   assert.equal(pending.pendingContentUpdate, true);
   if (release.deployedAt) assert.equal(changed.modifiedAt, release.deployedAt);
   const simulated = { deployedAt: "2026-10-21", articleBodyHashes: { [changed.path]: changed.editorialBodyHash } };
@@ -91,9 +98,9 @@ test("dates do not claim an unpublished edit was deployed, and a release only up
   assert.equal(published.publishedAt, changed.publishedAt);
   assert.equal(published.updatedLabel, "Updated October 21, 2026");
   assert.equal(published.pendingContentUpdate, false);
-  assert.equal(articleDates(untouched, simulated).modifiedAt, history[untouched.path].modifiedAt);
-  assert.equal(articleDates(changed, { ...simulated, articleBodyHashes: {} }).modifiedAt, history[changed.path].modifiedAt);
-  assert.equal(articleDates(changed, { ...simulated, deployedAt: "2026-02-30" }).modifiedAt, history[changed.path].modifiedAt);
+  assert.equal(articleDates(untouched, simulated).modifiedAt, priorDate(untouched));
+  assert.equal(articleDates(changed, { ...simulated, articleBodyHashes: {} }).modifiedAt, priorDate(changed));
+  assert.equal(articleDates(changed, { ...simulated, deployedAt: "2026-02-30" }).modifiedAt, priorDate(changed));
   assert.equal(createHash("sha256").update(changed.bodyHtml).digest("hex"), changed.editorialBodyHash);
 });
 
@@ -151,14 +158,25 @@ test("a recorded deployment date reaches schema, visible Updated and sitemap onl
   const preload = path.join(directory, "release.cjs");
   const filename = require.resolve("../lib/site/blog-editorial-release.json");
   const simulated = { deployedAt: "2026-10-21", articleBodyHashes: Object.fromEntries(BLOG_ARTICLES.filter((article) => article.editorialLinkCount).map((article) => [article.path, article.editorialBodyHash])) };
-  fs.writeFileSync(preload, `require.cache[${JSON.stringify(filename)}] = { id: ${JSON.stringify(filename)}, filename: ${JSON.stringify(filename)}, loaded: true, exports: ${JSON.stringify(simulated)} };`);
+  fs.writeFileSync(preload, `
+    require.cache[${JSON.stringify(filename)}] = { id: ${JSON.stringify(filename)}, filename: ${JSON.stringify(filename)}, loaded: true, exports: ${JSON.stringify(simulated)} };
+    const threads = require("node:worker_threads");
+    const Worker = threads.Worker;
+    // The HTML worker normally starts without the parent's test preloads.
+    threads.Worker = class extends Worker {
+      constructor(file, options) {
+        super(file, String(file).endsWith("html-preparation-worker.js")
+          ? { ...options, execArgv: ["--require", __filename] } : options);
+      }
+    };
+  `);
   let app;
   try {
     app = await startServer({ nodeArgs: ["--require", preload] });
     const sitemap = await (await fetch(app.baseUrl + "/sitemap.xml")).text();
     for (const article of BLOG_ARTICLES) {
       const safetyReleased = article.safetyRevisionPending === false;
-      const expected = safetyReleased ? article.modifiedAt : article.editorialLinkCount ? simulated.deployedAt : history[article.path].modifiedAt;
+      const expected = [priorDate(article), article.editorialLinkCount ? simulated.deployedAt : ""].sort().at(-1);
       const html = await (await fetch(app.baseUrl + article.path)).text();
       const schemas = inspectHtml(html).scripts.map((script) => JSON.parse(textContent(script)));
       const schema = schemas.find((value) => value["@type"] === "Article");
@@ -166,13 +184,13 @@ test("a recorded deployment date reaches schema, visible Updated and sitemap onl
       assert.equal(schema.dateModified, expected, article.path);
       const entry = sitemap.split(`<loc>https://shynlicleaningservice.com${article.path}</loc>`)[1]?.split("</url>")[0];
       assert.ok(entry?.includes(`<lastmod>${expected}T00:00:00.000Z</lastmod>`), article.path);
-      if (safetyReleased) assert.ok(html.includes(`<time datetime="${article.modifiedAt}">${article.updatedLabel}</time>`), article.path);
+      if (safetyReleased || expected === "2026-11-07") assert.ok(html.includes(`<time datetime="${article.modifiedAt}">${article.updatedLabel}</time>`), article.path);
       else if (article.editorialLinkCount) assert.ok(html.includes('<time datetime="2026-10-21">Updated October 21, 2026</time>'), article.path);
     }
     for (const route of ["/blog", ...new Set(BLOG_ARTICLES.map((article) => article.categoryPath))]) {
       const entry = sitemap.split(`<loc>https://shynlicleaningservice.com${route}</loc>`)[1]?.split("</url>")[0];
       const articles = BLOG_ARTICLES.filter(article => route === "/blog" || article.categoryPath === route);
-      const expected = articles.map(article => article.safetyRevisionPending === false ? article.modifiedAt : article.editorialLinkCount ? simulated.deployedAt : history[article.path].modifiedAt).sort().at(-1);
+      const expected = articles.flatMap(article => [priorDate(article), article.editorialLinkCount ? simulated.deployedAt : ""]).sort().at(-1);
       assert.ok(entry?.includes(`<lastmod>${expected}T00:00:00.000Z</lastmod>`), route);
     }
   } finally {

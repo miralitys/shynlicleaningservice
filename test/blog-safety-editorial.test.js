@@ -40,7 +40,11 @@ test("safety revisions are limited to 14 articles and preserve publication metad
 
 test("safety dates require a matching body and valid release date", () => {
   const article = BLOG_ARTICLES.find(a => SAFETY_ARTICLE_PATHS.includes(a.path));
-  assert.equal(safetyDates(article).safetyRevisionPending, false);
+  const matchingRelease = {
+    ...release,
+    articleBodyHashes: { [article.path]: require("node:crypto").createHash("sha256").update(article.bodyHtml).digest("hex") },
+  };
+  assert.equal(safetyDates(article, matchingRelease).safetyRevisionPending, false);
   for (const deployment of [
     { deployedAt: null },
     { deployedAt: "2026-02-30", articleBodyHashes: release.articleBodyHashes },
@@ -51,7 +55,7 @@ test("safety dates require a matching body and valid release date", () => {
     assert.equal(pending.modifiedAt, article.modifiedAt);
     assert.equal(pending.safetyRevisionPending, true);
   }
-  assert.equal(safetyDates({ ...article, bodyHtml: article.bodyHtml + "changed" }).safetyRevisionPending, true);
+  assert.equal(safetyDates({ ...article, bodyHtml: article.bodyHtml + "changed" }, matchingRelease).safetyRevisionPending, true);
 });
 
 test("unsafe or overconfident instructions are replaced rather than contradicted by a disclaimer", () => {

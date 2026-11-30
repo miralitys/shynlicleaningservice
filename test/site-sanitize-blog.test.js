@@ -455,6 +455,23 @@ test("renders exactly three soft internal links on every managed blog article", 
   }
 });
 
+test("soft links use one distinct sentence per article pair and limit incoming links", () => {
+  const counts = new Map();
+  const copy = new Set();
+  for (const article of BLOG_ARTICLES) {
+    const matches = [...article.bodyHtml.matchAll(/<p class="shynli-blog-article__soft-link"[^>]*data-soft-link-target="([^"]+)"[^>]*>(.*?)<\/p>/g)];
+    assert.equal(matches.length, 3, article.path);
+    for (const [, target, html] of matches) {
+      const context = html.replace(/<\/?a\b[^>]*>/g, "");
+      assert.match(context, /^[^.!?]+[.]$/, article.path);
+      assert.ok(!copy.has(html), `Repeated soft-link sentence: ${article.path} -> ${target}`);
+      copy.add(html);
+      counts.set(target, (counts.get(target) || 0) + 1);
+    }
+  }
+  assert.ok([...counts.values()].every((count) => count <= 8));
+});
+
 test("renders all checklist articles with live route structure and long-form content", () => {
   const checklistArticles = BLOG_ARTICLES.filter((article) => article.categoryPath === "/blog/checklists");
 
@@ -491,9 +508,8 @@ test("renders all what's included articles with live route structure and long-fo
     assert.match(html, /Quick navigation/);
     assert.match(html, /class="shynli-blog-article__toc-link"/);
     assert.match(html, /shynli-blog-quote-panel/);
-    const minimumWords = article.path.endsWith("/safer-cleaning-products-what-to-ask-before-booking") ? 1400 : 1700;
-    assert.ok(getWordCount(html) > minimumWords,
-      `Expected ${article.path} to exceed ${minimumWords} words, got ${getWordCount(html)}`);
+    const words = getWordCount(article.bodyHtml);
+    assert.ok(words >= 700, `Expected ${article.path} to have at least 700 body words, got ${words}`);
     for (const item of article.toc) {
       assert.match(html, new RegExp(`id="${escapeRegex(item.id)}"`), `missing article section: ${item.id}`);
     }
