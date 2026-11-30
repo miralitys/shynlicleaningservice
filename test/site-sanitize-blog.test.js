@@ -485,6 +485,13 @@ test("deep-cleaning links do not render the repeated mattress, ducts and pet-odo
   }
 });
 
+test("service links do not reuse the deep-clean reset or move-out handoff sentences", () => {
+  for (const article of BLOG_ARTICLES) {
+    assert.ok(!/to plan a more detailed reset, compare the work described here with|list the appliance interiors, cabinets, and other add-ons needed for this particular handoff/i.test(article.bodyHtml),
+      article.path);
+  }
+});
+
 test("renders all checklist articles with live route structure and long-form content", () => {
   const checklistArticles = BLOG_ARTICLES.filter((article) => article.categoryPath === "/blog/checklists");
 

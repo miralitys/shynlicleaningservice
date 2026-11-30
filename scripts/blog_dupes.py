@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Count repeated 40-character sentences across blog article bodies."""
+"""Count repeated sentences and eight-word sequences across blog article bodies."""
 
 import argparse
 import collections
@@ -17,6 +17,7 @@ UA = "Mozilla/5.0 (compatible; ShynliBlogCheck/1.0)"
 SKIP_CLASSES = ("shynli-blog-quote-panel", "shynli-blog-featured", "shynli-blog-article__toc")
 BLOCK = {"p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "div", "section", "td", "th", "br", "dt", "dd", "blockquote"}
 VOID = {"br", "img", "input", "meta", "link", "hr", "source", "wbr"}
+WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)*")
 
 
 class ArticleText(HTMLParser):
@@ -81,6 +82,19 @@ def sentences(text, min_len):
     return out
 
 
+def near_duplicates(article_texts):
+    """Rank consecutive eight-word sequences found in five or more articles."""
+    counts = collections.Counter()
+    for text in article_texts:
+        sequences = set()
+        for block in text.splitlines():
+            words = WORD.findall(norm(block))
+            for start in range(len(words) - 7):
+                sequences.add(tuple(words[start:start + 8]))
+        counts.update(sequences)
+    return sorted(((count, " ".join(sequence)) for sequence, count in counts.items() if count >= 5), reverse=True)
+
+
 def fetch(url):
     request = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(request, timeout=30) as response:
@@ -126,7 +140,8 @@ def main():
     args = parser.parse_args()
 
     pages = load_live() if args.live else load_dir(args.dir)
-    by_article = {url: sentences(article_text(markup), args.min_len) for url, markup in pages.items()}
+    texts = {url: article_text(markup) for url, markup in pages.items()}
+    by_article = {url: sentences(text, args.min_len) for url, text in texts.items()}
     where = collections.defaultdict(set)
     for url, items in by_article.items():
         for sentence in set(items):
@@ -161,6 +176,11 @@ def main():
     print(f"\nTop {args.top} repeated sentences (articles | sentence):")
     for n, sentence in common[:args.top]:
         print(f"{n:4d} | {sentence}")
+    near = near_duplicates(texts.values())
+    print(f"\n8-word sequences in 5+ articles: {len(near)}")
+    print(f"Top {args.top} near-duplicates (articles | 8-word sequence):")
+    for n, sequence in near[:args.top]:
+        print(f"{n:4d} | {sequence}")
     print(f"\nCSV: {args.csv}")
 
 
