@@ -16,7 +16,7 @@ as $$
       'managerConfirmationRequired', 'managerConfirmedAt', 'recurringSeriesId', 'recurringAnchorDate',
       'recurringOccurrenceDate', 'recurringOccurrenceIndex', 'recurringSourceEntryId', 'recurringSourceRequestId',
       'recurringNextEntryId', 'recurringGeneratedAt', 'recurringSeriesCanceledFromDate',
-      'recurringPendingResetFromDate', 'recurringSchedule'
+      'recurringPendingResetFromDate', 'recurringSchedule', 'recurringCommentRule'
     ])) p;
 $$;
 

@@ -115,6 +115,7 @@ declare
   series_id text;
   occurrence_date text;
   matches integer;
+  effective_comment_rule jsonb;
 begin
   proposed := jsonb_populate_record(null::public.quote_ops_entries, p_entry);
   order_data := public.quote_ops_order_state(proposed.payload_for_retry);
@@ -185,6 +186,18 @@ begin
     return jsonb_build_object('entry', null, 'inserted', false, 'skipped', true);
   end if;
 
+  -- A concurrently prepared insert must not reintroduce text from before a future-comment edit.
+  select s->'recurringCommentRule' into effective_comment_rule from public.quote_ops_entries q
+    cross join lateral(select public.quote_ops_order_state(q.payload_for_retry) s) v
+    where public.quote_ops_recurring_series_id(q)=series_id and jsonb_typeof(s->'recurringCommentRule')='object' and
+      s#>>'{recurringCommentRule,fromDate}'<=occurrence_date and jsonb_typeof(s#>'{recurringCommentRule,text}')='string'
+    order by s#>>'{recurringCommentRule,updatedAt}' desc limit 1;
+  if effective_comment_rule is not null then
+    proposed.payload_for_retry:=jsonb_set(proposed.payload_for_retry,'{calculatorData}',
+      coalesce(proposed.payload_for_retry->'calculatorData','{}'::jsonb)||jsonb_build_object('additionalDetails',effective_comment_rule->>'text'));
+    proposed.payload_for_retry:=jsonb_set(proposed.payload_for_retry,'{orderState,recurringAdditionalDetails}',effective_comment_rule->'text');
+    proposed.payload_for_retry:=jsonb_set(proposed.payload_for_retry,'{adminOrder,recurringAdditionalDetails}',effective_comment_rule->'text');
+  end if;
   insert into public.quote_ops_entries select (proposed).* on conflict (id) do nothing returning * into existing;
   if found then return jsonb_build_object('entry', to_jsonb(existing), 'inserted', true); end if;
   select * into existing from public.quote_ops_entries where id = proposed.id;

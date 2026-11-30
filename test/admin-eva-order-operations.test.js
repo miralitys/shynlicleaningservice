@@ -34,13 +34,25 @@ test("Eva can change an existing visit's work stage and team and record full Cas
       cookies[user.id] = `shynli_user_session=${getCookieValue(getSetCookies(result), "shynli_user_session")}`;
     }
     const created = await post(owner, { action: "create-manual-order", customerName: "TEST Operational Rights", customerPhone: "2025550142",
-      fullAddress: "100 TEST ONLY St", acquisitionSource: "referral", serviceType: "deep", totalPrice: "374", selectedDate: "2099-12-21",
+      fullAddress: "100 TEST ONLY St", acquisitionSource: "referral", serviceType: "deep", frequency:"biweekly", totalPrice: "374", selectedDate: "2099-12-21",
       selectedTime: "09:00", serviceDurationHours: "4", serviceDurationMinutes: "45" }, "/admin/orders", false);
     const id = new URL(created.headers.get("location"), app.baseUrl).searchParams.get("order"); assert(id);
     const card = async cookie => (await get(cookie, `/admin/orders?fragment=order-dialog&order=${id}`)).text();
     const version = async () => (await (await get(owner, `/admin/profitability/api?entryId=${id}`)).json()).orderUpdatedAt;
     const original = await card(owner);
     const change = async (body, cookie = cookies.eva) => post(cookie, { entryId: id, expectedUpdatedAt: await version(), ...body });
+    const commentVersion = await version();
+    const comment = await change({action:"update-order-comment",quoteAdditionalDetails:"TEST rear entrance. Call on arrival.",commentEditScope:"single"});
+    assert.equal(comment.status,200,await comment.text());
+    assert.match(await card(owner),/TEST rear entrance\. Call on arrival\./);
+    const futureComment=await change({action:"update-order-comment",quoteAdditionalDetails:"TEST rear entrance. Call on arrival.",commentEditScope:"future"});
+    assert.equal(futureComment.status,200,await futureComment.text());
+    assert.equal((await post(cookies.eva,{action:"update-order-comment",entryId:id,expectedUpdatedAt:commentVersion,quoteAdditionalDetails:"Stale",commentEditScope:"single"})).status,409);
+    assert.equal((await change({action:"update-order-comment",quoteAdditionalDetails:"Forbidden",commentEditScope:"single",totalPrice:"1"})).status,403);
+    for(const cookie of [cookies.observer,cookies.cleaner,""]){
+      const forbidden=await change({action:"update-order-comment",quoteAdditionalDetails:"Forbidden",commentEditScope:"single"},cookie);
+      assert([303,403].includes(forbidden.status));
+    }
     const stage = await change({ action: "update-order-operations", orderStatus: "cleaning-complete" });
     assert.equal(stage.status, 200, await stage.text());
     assert.match(await card(owner), /Уборка завершена/);
@@ -74,6 +86,8 @@ test("Eva can change an existing visit's work stage and team and record full Cas
     const report = await (await get(cookies.eva, "/admin/profitability?status=all")).text(); assert.match(report, /\$374\.00/);
     const evaCard = await card(cookies.eva);
     assert.match(evaCard, /value="update-order-operations"/); assert.match(evaCard, /value="mark-order-paid"/);
+    assert.match(evaCard,/value="update-order-comment"/);assert.match(evaCard,/name="quoteAdditionalDetails"/);
+    assert.match(evaCard,/name="commentEditScope"/);
     assert.doesNotMatch(evaCard, /name="(?:totalPrice|selectedDate|selectedTime|serviceDurationHours|frequency|policyAutoSendDisabled|payrollOverrideAmount)"/);
     assert.doesNotMatch(evaCard, /value="(?:delete-order|create-manual-order|reset-order-policy|schedule-next-order)"/);
     assert.doesNotMatch(await card(cookies.observer), /value="(?:update-order-operations|mark-order-paid-cash|mark-order-paid)"/);
@@ -93,6 +107,7 @@ test("Eva can change an existing visit's work stage and team and record full Cas
     const events = (await fs.readFile(env.ADMIN_AUDIT_STORE_PATH, "utf8")).split("\n").filter(Boolean).map(JSON.parse);
     const changes = events.filter(event => event.actor?.id === "eva" && event.status === "succeeded").flatMap(event => event.changes || []);
     for (const field of ["status", "assignedStaff", "paymentStatus", "paymentMethod"]) assert(changes.some(change => change.field === field), field);
+    assert(changes.some(change=>change.field==="quote.additionalDetails"&&change.new==="TEST rear entrance. Call on arrival."));
     const state = JSON.parse(await fs.readFile(env.PROFITABILITY_STORE_PATH, "utf8"));
     const paymentEvent = state.events.find(event => event.actor?.id === "eva" && event.after?.paidCents === 37400);
     assert(paymentEvent); assert.equal(paymentEvent.after.paymentMethod, "cash"); assert(paymentEvent.occurred_at);
