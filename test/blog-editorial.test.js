@@ -81,7 +81,7 @@ test("contextual links use real service URLs, fit separate paragraphs and never 
     assert.equal(applyServiceLinks(article).bodyHtml, article.bodyHtml, article.path);
   }
   assert.equal(total - cityTotal, 388);
-  assert.equal(cityTotal, 17);
+  assert.equal(cityTotal, 21);
   assert.ok(anchors.size > 25);
 });
 

@@ -282,7 +282,7 @@ test("renders a compact inline quote panel right after the quick answer section"
 
   const quickAnswerIndex = html.indexOf('id="quick-answer"');
   const inlineQuoteIndex = html.indexOf('shynli-blog-quote-panel shynli-blog-quote-panel--inline');
-  const nextSectionIndex = html.indexOf("Why This Airbnb Cleaning Issue Matters");
+  const nextSectionIndex = html.indexOf('<section class="shynli-blog-article__section" id="why-it-happens"');
 
   assert.ok(quickAnswerIndex >= 0, "expected quick answer section");
   assert.ok(inlineQuoteIndex > quickAnswerIndex, "expected inline quote panel after quick answer");
@@ -317,7 +317,7 @@ test("renders a compact inline quote panel right after the quick answer section"
 
   const quickAnswerIndex = html.indexOf('id="quick-answer"');
   const inlineQuoteIndex = html.indexOf('shynli-blog-quote-panel shynli-blog-quote-panel--inline');
-  const nextSectionIndex = html.indexOf("Why This Airbnb Cleaning Issue Matters");
+  const nextSectionIndex = html.indexOf('<section class="shynli-blog-article__section" id="why-it-happens"');
 
   assert.ok(quickAnswerIndex >= 0, "expected quick answer section");
   assert.ok(inlineQuoteIndex > quickAnswerIndex, "expected inline quote panel after quick answer");
@@ -470,6 +470,19 @@ test("soft links use one distinct sentence per article pair and limit incoming l
     }
   }
   assert.ok([...counts.values()].every((count) => count <= 8));
+});
+
+test("Wave 2 uses article-specific dust and floor guidance instead of the shared paragraphs", () => {
+  const dust = BLOG_ARTICLES.find((article) => article.path === "/blog/dust/how-to-clean-under-bed-dust");
+  const floors = BLOG_ARTICLES.find((article) => article.path === "/blog/floors/how-to-clean-vinyl-plank-floors");
+  assert.doesNotMatch(dust.bodyHtml, /Why This Dust or Residue Problem Happens|Work in zones instead of trying to clean an entire room/i);
+  assert.doesNotMatch(floors.bodyHtml, /The strongest floor-cleaning method usually follows the same order/i);
+});
+
+test("deep-cleaning links do not render the repeated mattress, ducts and pet-odor disclaimer", () => {
+  for (const article of BLOG_ARTICLES) {
+    assert.doesNotMatch(article.bodyHtml, /can address an agreed accessible-surface scope; it is not a substitute for mattress treatment, duct work, or pet-odor remediation/i, article.path);
+  }
 });
 
 test("renders all checklist articles with live route structure and long-form content", () => {
