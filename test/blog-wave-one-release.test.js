@@ -25,6 +25,19 @@ const dateLabel = (date) => new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Chicago", year: "numeric", month: "long", day: "numeric",
 }).format(new Date(`${date}T12:00:00Z`));
 
+test("a Wave 2 release only advances the 145 changed article paths", () => {
+  const { applyWaveTwoDates } = require("../lib/site/blog-wave-one-release");
+  const waveTwo = require("../lib/site/blog-wave-two-release.json");
+  assert.equal(Object.keys(waveTwo.articleBodyHashes).length, 145);
+  const date = "2026-12-01";
+  for (const article of BLOG_ARTICLES) {
+    const baseline = { ...article, modifiedAt: "2026-11-30" };
+    const preview = applyWaveTwoDates(baseline, { ...waveTwo, deployedAt: date });
+    assert.equal(preview.publishedAt, baseline.publishedAt, article.path);
+    assert.equal(preview.modifiedAt, Object.hasOwn(waveTwo.articleBodyHashes, article.path) ? date : baseline.modifiedAt, article.path);
+  }
+});
+
 async function fetchText(server, route) {
   const response = await fetch(server.baseUrl + route, { signal: AbortSignal.timeout(30000) });
   assert.equal(response.status, 200, route);

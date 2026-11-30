@@ -7,7 +7,7 @@ const { BLOG_ARTICLES } = require("../lib/site/blog-articles");
 const { applySafetyEditorial, safetyDates, SAFETY_ARTICLE_PATHS, SAFETY_SOURCES } = require("../lib/site/blog-safety-editorial");
 const release = require("../lib/site/blog-safety-release.json");
 const { articleDates, textContent } = require("../lib/site/blog-editorial");
-const { applyWaveOneDates } = require("../lib/site/blog-wave-one-release");
+const { applyWaveOneDates, applyWaveTwoDates } = require("../lib/site/blog-wave-one-release");
 const { inspectHtml } = require("../lib/site/structured-data");
 const { startServer, stopServer } = require("./server-test-helpers");
 
@@ -21,9 +21,9 @@ test("safety revisions are limited to 14 articles and preserve publication metad
     const expected = articleDates(article);
     assert.equal(article.publishedAt, expected.publishedAt, article.path);
     const revised = SAFETY_ARTICLE_PATHS.includes(article.path);
-    const final = applyWaveOneDates(revised ? {
+    const final = applyWaveTwoDates(applyWaveOneDates(revised ? {
       ...expected, modifiedAt: release.deployedAt, updatedLabel: "Updated November 7, 2026",
-    } : expected);
+    } : expected));
     assert.equal(article.modifiedAt, final.modifiedAt, article.path);
     assert.equal(article.updatedLabel, final.updatedLabel, article.path);
     assert.equal(applySafetyEditorial(article), article, `idempotence: ${article.path}`);

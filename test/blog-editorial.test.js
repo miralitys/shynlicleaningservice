@@ -158,11 +158,14 @@ test("a recorded service-link editorial date reaches schema, visible Updated and
   const preload = path.join(directory, "release.cjs");
   const filename = require.resolve("../lib/site/blog-editorial-release.json");
   const waveOneFile = require.resolve("../lib/site/blog-wave-one-release.json");
+  const waveTwoFile = require.resolve("../lib/site/blog-wave-two-release.json");
   const simulated = { deployedAt: "2026-10-21", articleBodyHashes: Object.fromEntries(BLOG_ARTICLES.filter((article) => article.editorialLinkCount).map((article) => [article.path, article.editorialBodyHash])) };
   fs.writeFileSync(preload, `
     require.cache[${JSON.stringify(filename)}] = { id: ${JSON.stringify(filename)}, filename: ${JSON.stringify(filename)}, loaded: true, exports: ${JSON.stringify(simulated)} };
     require(${JSON.stringify(waveOneFile)});
     require.cache[${JSON.stringify(waveOneFile)}].exports = { deployedAt: null, articleBodyHashes: {} };
+    require(${JSON.stringify(waveTwoFile)});
+    require.cache[${JSON.stringify(waveTwoFile)}].exports = { deployedAt: null, articleBodyHashes: {} };
     const threads = require("node:worker_threads");
     const Worker = threads.Worker;
     // The HTML worker normally starts without the parent's test preloads.
