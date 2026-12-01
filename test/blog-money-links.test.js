@@ -25,6 +25,8 @@ test("five articles get one next-step block and the rest get none", async () => 
       const blocks = html.match(/<section[^>]*data-blog-money-links[\s\S]*?<\/section>/g) || [];
       assert.equal(blocks.length, 1, path);
       for (const href of ["/", "/aurora", "/quote"]) assert.ok(blocks[0].includes(`href="${href}"`), `${path} ${href}`);
+      assert.ok(html.includes("More guides on the same topic, if you want to keep reading."), path);
+      assert.doesNotMatch(html, /visitors can move|bouncing back/);
       assert.doesNotMatch(blocks[0], /[\u2013\u2014]/);
       assert.ok(html.indexOf("data-blog-money-links") < html.indexOf('class="shynli-blog-featured shynli-blog-featured--related"'), path);
     }
