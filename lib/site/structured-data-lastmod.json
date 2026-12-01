@@ -2,9 +2,14 @@
   "/": "2026-11-23",
   "/services/airbnb-cleaning": "2026-11-23",
   "/services/commercial-cleaning": "2026-11-23",
-  "/services/deep-cleaning": "2026-11-23",
-  "/services/move-in-move-out-cleaning": "2026-11-23",
+  "/services/deep-cleaning": "2026-12-01",
+  "/services/move-in-move-out-cleaning": "2026-12-01",
   "/services/post-construction-cleaning": "2026-11-23",
-  "/services/regular-cleaning": "2026-11-23",
-  "/aurora": "2026-12-01"
+  "/services/regular-cleaning": "2026-12-01",
+  "/aurora": "2026-12-01",
+  "/pricing": "2026-12-01",
+  "/naperville/move-out-cleaning": "2026-12-01",
+  "/aurora/move-out-cleaning": "2026-12-01",
+  "/plainfield/move-out-cleaning": "2026-12-01",
+  "/bolingbrook/move-out-cleaning": "2026-12-01"
 }
