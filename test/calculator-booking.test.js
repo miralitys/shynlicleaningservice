@@ -23,23 +23,30 @@ test("moving cabinets default on but remain removable in browser and server pric
   assert.deepEqual(pricing.PRICING.regular.defaultSelectedServices, []);
   assert.deepEqual(pricing.PRICING.deep.defaultSelectedServices, ["baseboardCleaning", "doorsCleaning"]);
   for (const [selection, expected] of [
-    [input, 509],
-    [{ ...input, services: defaults }, 509],
-    [{ ...input, services: defaults.filter(key => key !== "insideCabinets"), cabinetsCondition: "notEmptied" }, 464],
-    [{ ...input, cabinetsCondition: "notEmptied" }, 554],
-    [{ ...input, services: [] }, 329],
+    [input, 544],
+    [{ ...input, services: defaults }, 544],
+    [{ ...input, services: defaults.filter(key => key !== "insideCabinets"), cabinetsCondition: "notEmptied" }, 499],
+    [{ ...input, cabinetsCondition: "notEmptied" }, 589],
+    [{ ...input, services: [] }, 339],
   ]) {
     const server = pricing.roundCustomerQuotePricing(pricing.calculateQuotePricing(selection));
     const client = browser.ShynliPricing.roundCustomerQuotePricing(browser.ShynliPricing.calculateQuotePricing(selection));
     assert.equal(server.totalPrice, expected);
     assert.equal(JSON.stringify(client), JSON.stringify(server));
   }
+  assert.ok(defaults.includes("rangeHood"));
+  assert.equal(pricing.PRICING.moving.includedServices.includes("rangeHood"), false);
+  const withoutHood = pricing.calculateQuotePricing({ ...input, services: defaults.filter(key => key !== "rangeHood") });
+  assert.equal(withoutHood.totalPrice, 519);
+  assert.equal(withoutHood.services.includes("rangeHood"), false);
+  for (const [serviceType, price] of [["regular", 22], ["deep", 22], ["moving", 25]])
+    assert.equal(pricing.getServicePrice("rangeHood", { serviceType }), price);
 });
 
 test("customer totals round up after calculation without changing rates or duration", () => {
   for (const [input, expected] of [
-    [{ serviceType: "deep", rooms: 4, bathrooms: 3, squareMeters: 1 }, 397],
-    [{ serviceType: "regular", frequency: "biweekly", rooms: 3, bathrooms: 3, squareMeters: 1, basementCleaning: true, hasPets: true }, 307],
+    [{ serviceType: "deep", rooms: 4, bathrooms: 3, squareMeters: 1 }, 407],
+    [{ serviceType: "regular", frequency: "biweekly", rooms: 3, bathrooms: 3, squareMeters: 1, basementCleaning: true, hasPets: true }, 317],
     [{ serviceType: "regular", frequency: "monthly", rooms: 2, bathrooms: 2, squareMeters: 0 }, 191],
   ]) {
     const raw = pricing.calculateQuotePricing(input);
@@ -51,7 +58,7 @@ test("customer totals round up after calculation without changing rates or durat
       assert.equal(result[key], raw[key]);
     assert.deepEqual(pricing.roundCustomerQuotePricing(result), result);
   }
-  assert.equal(pricing.calculateQuotePricing({ serviceType: "deep", rooms: 4, bathrooms: 3, squareMeters: 1 }).totalPrice, 396.5);
+  assert.equal(pricing.calculateQuotePricing({ serviceType: "deep", rooms: 4, bathrooms: 3, squareMeters: 1 }).totalPrice, 406.5);
 });
 
 test("booking handoff preserves every selection but never contact data or a client total", () => {
@@ -87,12 +94,12 @@ test("public submission returns and signs the rounded price", async () => {
   try {
     const quote = { serviceType: "deep", rooms: 4, bathrooms: 3, squareMeters: 1, selectedDate: "2026-12-01", selectedTime: "09:00", fullAddress: "123 Test St, Naperville, IL 60540", zipCode: "60540", consent: true };
     for (const [selection, expected] of [
-      [quote, 397],
-      [{ ...quote, serviceType: "moving", rooms: 3, bathrooms: 2 }, 509],
-      [{ ...quote, serviceType: "moving", rooms: 3, bathrooms: 2, services: pricing.PRICING.moving.defaultSelectedServices.filter(key => key !== "insideCabinets") }, 464],
-      [{ ...quote, serviceType: "regular", rooms: 10, bathrooms: 10, squareMeters: 16 }, 789],
-      [{ ...quote, serviceType: "deep", rooms: 10, bathrooms: 10, squareMeters: 16 }, 1147],
-      [{ ...quote, serviceType: "moving", rooms: 10, bathrooms: 10, squareMeters: 10000 }, 1327],
+      [quote, 407],
+      [{ ...quote, serviceType: "moving", rooms: 3, bathrooms: 2 }, 544],
+      [{ ...quote, serviceType: "moving", rooms: 3, bathrooms: 2, services: pricing.PRICING.moving.defaultSelectedServices.filter(key => key !== "insideCabinets") }, 499],
+      [{ ...quote, serviceType: "regular", rooms: 10, bathrooms: 10, squareMeters: 16 }, 949],
+      [{ ...quote, serviceType: "deep", rooms: 10, bathrooms: 10, squareMeters: 16 }, 1307],
+      [{ ...quote, serviceType: "moving", rooms: 10, bathrooms: 10, squareMeters: 10000 }, 1512],
     ]) {
       const response = await fetch(server.baseUrl + "/api/quote/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ contact: { fullName: "Test Calculator", phone: "2025550142" }, quote: selection }) });
       assert.equal(response.status, 201);
@@ -148,17 +155,17 @@ test("the order ledger receives every selected extra and the rounded total, not 
   });
 });
 
-test("moving order records keep the selected cabinets and the matching $509 or $464 total", async () => {
+test("moving order records keep the selected cabinets and the matching $544 or $499 total", async () => {
   const quote = {
     serviceType: "moving", rooms: 3, bathrooms: 2, squareMeters: 1, hasPets: false, basementCleaning: false, totalPrice: 1,
     selectedDate: "2026-12-01", selectedTime: "09:00", zipCode: "60540", fullAddress: "123 Test St, Naperville, IL 60540", consent: true,
   };
-  await assertLedgerQuote(quote, 509);
-  await assertLedgerQuote({ ...quote, services: pricing.PRICING.moving.defaultSelectedServices.filter(key => key !== "insideCabinets") }, 464);
+  await assertLedgerQuote(quote, 544);
+  await assertLedgerQuote({ ...quote, services: pricing.PRICING.moving.defaultSelectedServices.filter(key => key !== "insideCabinets") }, 499);
 });
 
 test("large-home submissions retain 10 bedrooms, 10 bathrooms, area and the server total", async () => {
-  for (const [serviceType, expected] of [["regular", 789], ["deep", 1147], ["moving", 1327]]) {
+  for (const [serviceType, expected] of [["regular", 949], ["deep", 1307], ["moving", 1512]]) {
     await assertLedgerQuote({
       serviceType, rooms: 10, bathrooms: 10, squareMeters: 16, hasPets: false, basementCleaning: false, totalPrice: 1,
       selectedDate: "2026-12-01", selectedTime: "09:00", zipCode: "60540", fullAddress: "123 Test St, Naperville, IL 60540", consent: true,

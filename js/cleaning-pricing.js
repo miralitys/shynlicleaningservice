@@ -15,7 +15,7 @@
       firstBathroomPrice: 22,
       bathroomStepPrice: 12,
       bathroomStepSize: 0.5,
-      squareFeetStepPrice: 20,
+      squareFeetStepPrice: 30,
       basementCleaningFee: 45,
       includedServices: Object.freeze([]),
       defaultSelectedServices: Object.freeze([]),
@@ -26,7 +26,7 @@
       firstBathroomPrice: 45,
       bathroomStepPrice: 22.5,
       bathroomStepSize: 0.5,
-      squareFeetStepPrice: 20,
+      squareFeetStepPrice: 30,
       basementCleaningFee: 65,
       includedServices: Object.freeze(["baseboardCleaning"]),
       defaultSelectedServices: Object.freeze([
@@ -40,7 +40,7 @@
       firstBathroomPrice: 45,
       bathroomStepPrice: 22.5,
       bathroomStepSize: 0.5,
-      squareFeetStepPrice: 20,
+      squareFeetStepPrice: 30,
       basementCleaningFee: 65,
       includedServices: Object.freeze(["baseboardCleaning"]),
       defaultSelectedServices: Object.freeze([
@@ -49,11 +49,13 @@
         "insideCabinets",
         "baseboardCleaning",
         "doorsCleaning",
+        "rangeHood",
       ]),
+      servicePrices: Object.freeze({ rangeHood: 25 }),
     }),
     squareFeetIncluded: 1200,
     squareFeetStep: 500,
-    squareFeetStepPrice: 20,
+    squareFeetStepPrice: 30,
     services: Object.freeze({
       ovenCleaning: 45,
       dishwasherCleaning: 30,
@@ -408,7 +410,8 @@
       return quote.refrigeratorCondition === "notEmptied" ? 90 : 45;
     if (service === "insideCabinets")
       return quote.cabinetsCondition === "notEmptied" ? 90 : 45;
-    return PRICING.services[service] || 0;
+    const typePrices = (PRICING[quote.serviceType] || {}).servicePrices || {};
+    return typePrices[service] || PRICING.services[service] || 0;
   }
 
   return {

@@ -9,7 +9,7 @@ test("Deep and Moving defaults include the agreed doors and moving cabinets", ()
   assert.equal(calculateQuotePricing({ serviceType: "deep" }).totalPrice, 219);
   assert.equal(
     calculateQuotePricing({ serviceType: "moving" }).totalPrice,
-    399,
+    424,
   );
   assert.equal(
     calculateQuotePricing({ serviceType: "regular" }).totalPrice,

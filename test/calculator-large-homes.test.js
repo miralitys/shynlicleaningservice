@@ -20,8 +20,8 @@ test("all 4800 existing calculator selections retain their complete pricing resu
             count++;
           }
   assert.equal(count, 4800);
-  // Captured from the unmodified pricing engine before extending the limits.
-  assert.equal(hash.digest("hex"), "f5dc6a6198365e4319bb68b32ef4e7879e63bf7f6dd52fef98299e17771babbc");
+  // Captured 2026-12-01 after the $30 area step and the $25 moving range hood default.
+  assert.equal(hash.digest("hex"), "c2c7395438ccc3377209680634875bd27a4c650b0c5383160f45cd208adedd7a");
 });
 
 test("bedroom and half-bath counts reach 10 using the existing rates", () => {
@@ -46,7 +46,7 @@ test("bedroom and half-bath counts reach 10 using the existing rates", () => {
   assert.equal(pricing.normalizeQuotePricingInput({ bathrooms: "5+" }).bathrooms, 5.5);
 });
 
-test("new square-foot ranges are contiguous 500-foot steps at $20 and accept raw areas", () => {
+test("new square-foot ranges are contiguous 500-foot steps at $30 and accept raw areas", () => {
   assert.equal(pricing.SQUARE_FEET_PRICING_BUCKETS.at(-1).max, 10000);
   assert.equal(pricing.ALLOWED_SQUARE_FEET_BUCKETS.at(-1), 16);
   for (const serviceType of ["regular", "deep", "moving"]) {
@@ -56,9 +56,9 @@ test("new square-foot ranges are contiguous 500-foot steps at $20 and accept raw
       for (const squareMeters of [step, String(step), max - 499, max]) {
         const result = pricing.calculateQuotePricing({ serviceType, squareMeters });
         assert.equal(result.squareMeters, step);
-        assert.equal(pricing.calculateSquareFeetPrice(rates, squareMeters), step * 20);
+        assert.equal(pricing.calculateSquareFeetPrice(rates, squareMeters), step * 30);
       }
-      assert.equal(pricing.calculateSquareFeetPrice(rates, step) - pricing.calculateSquareFeetPrice(rates, step - 1), 20);
+      assert.equal(pricing.calculateSquareFeetPrice(rates, step) - pricing.calculateSquareFeetPrice(rates, step - 1), 30);
     }
   }
   assert.equal(pricing.formatSquareFeetBucket(7), "5,001 - 5,500 sq ft");

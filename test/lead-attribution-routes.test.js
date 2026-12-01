@@ -31,7 +31,7 @@ test("every form type persists attribution in new orders, card, complete filtere
     for (const [index,item] of cases.entries()) {
       const response=await fetch(app.baseUrl+"/api/quote/submit",{method:"POST",headers:{"content-type":"application/json",cookie:`shynli_attribution=${encodeURIComponent(JSON.stringify({...item.source,landing_page:"https://shynlicleaningservice.com/"}))}`},body:JSON.stringify({form_type:item.form,
         submission_page:"https://shynlicleaningservice.com/quote?private=removed",contactData:{fullName:`TEST Attribution ${index}`,phone:`202555014${index}`},calculatorData:{serviceType:"deep",rooms:4,bathrooms:3,squareMeters:2000,zipCode:"60540",fullAddress:"100 Isolated Test Street",services:[],consent:false}})});
-      assert.equal(response.status,201);const result=await response.json();assert.equal(result.pricing.totalPrice,352);assert.deepEqual(result.warnings,[]);
+      assert.equal(response.status,201);const result=await response.json();assert.equal(result.pricing.totalPrice,362);assert.deepEqual(result.warnings,[]);
       const listResponse=await fetch(app.baseUrl+"/admin/orders?leadSource="+encodeURIComponent(item.channel),{headers:{cookie}});
       assert.equal(listResponse.status,200);const html=await listResponse.text();assert.match(html,new RegExp(`TEST Attribution ${index}`));
       const rows=nodes(parse(html),n=>n.tagName==="tr"&&!!attr(n,"data-admin-list-key"));

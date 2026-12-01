@@ -21,8 +21,8 @@ test("calculates quote pricing with the same core rules as the client calculator
   });
 
   assert.equal(pricing.serviceType, "regular");
-  assert.equal(pricing.totalPrice, 380);
-  assert.equal(pricing.totalPriceCents, 38000);
+  assert.equal(pricing.totalPrice, 390);
+  assert.equal(pricing.totalPriceCents, 39000);
 });
 
 test("clears recurring frequency for one-time service types", () => {
@@ -100,7 +100,7 @@ test("uses pricing-page square-foot step indexes and maps legacy raw square feet
   });
 
   assert.equal(stepIndexedPricing.squareMeters, 1);
-  assert.equal(stepIndexedPricing.totalPrice, 165);
+  assert.equal(stepIndexedPricing.totalPrice, 175);
 
   const legacyBucketPricing = calculateQuotePricing({
     serviceType: "regular",
@@ -112,7 +112,7 @@ test("uses pricing-page square-foot step indexes and maps legacy raw square feet
   assert.equal(legacyBucketPricing.rooms, 1);
   assert.equal(legacyBucketPricing.bathrooms, 1);
   assert.equal(legacyBucketPricing.squareMeters, 1);
-  assert.equal(legacyBucketPricing.totalPrice, 165);
+  assert.equal(legacyBucketPricing.totalPrice, 175);
 
   const largerLegacyBucketPricing = calculateQuotePricing({
     serviceType: "regular",
@@ -122,7 +122,7 @@ test("uses pricing-page square-foot step indexes and maps legacy raw square feet
   });
 
   assert.equal(largerLegacyBucketPricing.squareMeters, 2);
-  assert.equal(largerLegacyBucketPricing.totalPrice, 185);
+  assert.equal(largerLegacyBucketPricing.totalPrice, 205);
 });
 
 test("clamps obviously invalid quote inputs back to UI-supported minimums", () => {
