@@ -15,8 +15,8 @@ test("retired Wave 3 URLs go directly to live targets and disappear from the sit
     const sitemap = await (await fetch(app.baseUrl + "/sitemap.xml")).text();
     const hub = await (await fetch(app.baseUrl + "/blog/airbnb")).text();
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
-    assert.equal(urls.length, 294);
-    assert.equal(new Set(urls).size, 294);
+    assert.equal(urls.length, 295);
+    assert.equal(new Set(urls).size, 295);
     assert.equal(BLOG_ARTICLES.length, 207);
     assert.match(hub, /href="\/services\/airbnb-cleaning"/);
     assert.match(hub, /Between stays, start with the checkout and check-in times/);

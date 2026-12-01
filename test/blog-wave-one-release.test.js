@@ -123,7 +123,7 @@ test("a staged Wave 1 date reaches visible HTML, all live Article records and on
     candidate = await startServer({ env, nodeArgs: ["--require", preload] });
     const original = sitemapDates(await fetchText(before, "/sitemap.xml"));
     const preview = sitemapDates(await fetchText(candidate, "/sitemap.xml"));
-    assert.equal(original.size, 294);
+    assert.equal(original.size, 295);
     assert.deepEqual([...preview.keys()], [...original.keys()]);
     for (const [url, lastmod] of original) {
       const expected = wanted.has(url) ? `${date}T00:00:00.000Z` : lastmod;

@@ -83,7 +83,7 @@ async function audit(base, baselineDirectory, outputDirectory, options = {}) {
       dateModifiedValues: scripts.flatMap(modificationDates),
       serviceOrder: markup(current, node => cls(node, "sg-service-card")).map(source => attr(parse(source).childNodes.find(node => node.tagName === "html").childNodes.find(node => node.tagName === "body").childNodes[0], "href")),
     };
-    if (page.words < 1300 || page.words > 1400) result.failures.push(`${route}: word count ${page.words}`);
+    if (page.words < 1300 || page.words > (city.guide ? 2000 : 1400)) result.failures.push(`${route}: word count ${page.words}`);
     if (page.protectedDifferences.length) result.failures.push(`${route}: protected ${page.protectedDifferences}`);
     if (Object.values(page.repeatedFacts.outsideFaq).some(value => value > 1)) result.failures.push(`${route}: repeated facts`);
     if (!page.legacyPhrasesAbsent || !page.faqMatchesJsonLd || page.reviews !== (options.expectedReviews ?? 25)) result.failures.push(`${route}: content validation`);

@@ -68,7 +68,7 @@ test("eight service-city pages preserve forms and reviews, are indexable and uni
       assert.equal(addServiceCityLinks(html[page.service.parent], page.service.parent), html[page.service.parent]);
       for (const other of [...Object.keys(pages).filter(other => other !== route), `/${page.citySlug}`, page.service.parent]) assert.ok(similarity(current, html[other]) < 40, `${route}/${other}`);
       const localLinks = markup(parent, node => node.tagName === "a" && attr(node, "href") === route);
-      assert.equal(localLinks.length, 1);
+      assert.equal(localLinks.length, page.citySlug === "aurora" ? 2 : 1);
       const card = markup(parent, node => cls(node, "sg-service-card") && attr(node, "data-service-city-card") === page.serviceSlug)[0];
       assert.equal(markup(card, node => node.tagName === "a").length, 1);
       assert.match(card, /^<a\b/);

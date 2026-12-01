@@ -19,6 +19,7 @@ const round = number => Math.round(number * 100) / 100;
 const publicRoutes = require("../routes.json");
 const { BLOG_ARTICLES } = require("../lib/site/blog-articles");
 const { serviceCityRoutes } = require("../lib/site/service-city");
+const { servicesHubRoutes } = require("../lib/site/services-hub");
 const coldRoutes = ["/westmont", "/wayne", "/darien", "/plano", "/winfield", "/shorewood",
   "/naperville", "/aurora", "/services/airbnb-cleaning", "/services/deep-cleaning", "/pricing", "/quote"];
 const accountRoutes = ["/account?section=calendar&view=month&date=2099-01-01&calendarCompact=1",
@@ -72,7 +73,7 @@ async function run() {
           concurrent.push({ route, publicMs: page.ms, calendarMs: calendar.ms, calendarAppMs: calendar.appMs });
         }
         const paths = process.env.PUBLIC_HTML_PROFILE_ONLY === "1" ? [] : [...new Set([...Object.keys(publicRoutes), ...BLOG_ARTICLES.map(article => article.path),
-          ...serviceCityRoutes(publicRoutes).map(([route]) => route), "/sitemap.xml", "/robots.txt", "/unknown-parity-path"])];
+          ...serviceCityRoutes(publicRoutes).map(([route]) => route), ...servicesHubRoutes(publicRoutes).map(([route]) => route), "/sitemap.xml", "/robots.txt", "/unknown-parity-path"])];
         for (const route of paths) await get(route);
         const repeat = [];
         for (const route of coldRoutes) repeat.push({ route, ...(await get(route)) });

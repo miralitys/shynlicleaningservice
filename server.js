@@ -550,6 +550,7 @@ const SITEMAP_LASTMOD_OVERRIDES = new Map([
   ...citySeoLastmod(),
   ...require("./lib/site/service-city").serviceCityLastmod(),
   ...require("./lib/site/service-editorial").serviceEditorialLastmod(),
+  ...require("./lib/site/services-hub").servicesHubLastmod(),
   ...Object.entries(require("./lib/site/structured-data-lastmod.json")),
   ["/blog", LATEST_BLOG_ARTICLE_LASTMOD],
   ...BLOG_CATEGORY_PAGES.map((page) => [page.path, latestBlogArticleLastmod(BLOG_ARTICLES.filter((article) => article.categoryPath === page.path))]),
@@ -1899,7 +1900,7 @@ async function main() {
   const routes = await loadSiteRoutes({
     ROUTES_PATH,
     fsp,
-    managedHtmlRoutes: [...MANAGED_BLOG_HTML_ROUTES, ...require("./lib/site/service-city").serviceCityRoutes(require("./routes.json"))],
+    managedHtmlRoutes: [...MANAGED_BLOG_HTML_ROUTES, ...require("./lib/site/service-city").serviceCityRoutes(require("./routes.json")), ...require("./lib/site/services-hub").servicesHubRoutes(require("./routes.json"))],
     normalizeRoute,
   });
   const runtimeIndex = await siteStaticHelpers.buildRuntimeIndex(routes);
