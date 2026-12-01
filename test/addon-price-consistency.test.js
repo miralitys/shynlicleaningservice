@@ -23,6 +23,7 @@ test("add-on prices match the calculator and phone quote buttons stay tappable",
     for (const path of ["/services", "/services/airbnb-cleaning", "/services/post-construction-cleaning"]) {
       assert.match(await get(path), /width: 305px;\s*min-height: 50px;/, path);
     }
+    assert.match(await get("/wheaton"), /\.sg-pricing__buttons \.sg-button \{\s*width: 100%;\s*min-height: 50px;/);
     assert.match(await get("/aurora"), /\.sg-hero-panel__cta \{\s*width: 100%;\s*min-height: 50px;/);
     assert.match(await get("/css/home-copy-clean.css?v=20261201-tap-target"), /services-stats__quote \.button\{min-height:50px;/);
     assert.match(await get("/services/deep-cleaning"), /height: 50px;\s*min-height: 50px;/);
