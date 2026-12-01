@@ -617,6 +617,16 @@ const ROUTE_META_OVERRIDES = {
     ogDescription:
       "Trusted local house cleaning in Chicago suburbs with upfront pricing, flexible scheduling, and insured cleaners.",
   },
+  "/about-us": {
+    title: "About Shynli Cleaning | Chicago Suburbs House Cleaners",
+    description:
+      "Learn about Shynli Cleaning, a home cleaning company serving the Chicago suburbs. Reliable cleaners, transparent pricing, and consistent quality.",
+  },
+  "/blog": {
+    title: "Home Cleaning Guides and Checklists | SHYNLI Blog",
+    description:
+      "Practical home cleaning guides: checklists, what's included, bathrooms, kitchens, floors, pet hair, move-out cleaning, Airbnb turnovers, and more.",
+  },
   "/contacts": {
     title: "Contact Shynli Cleaning | Chicago Suburbs",
   },
