@@ -72,7 +72,6 @@ const {
   getMemoryUsageSnapshot,
   getPerfAlertReasons,
 } = require("./lib/runtime/perf");
-const { buildWatchedVisitLog } = require("./lib/runtime/watched-visits");
 const { evaluateStartupEnvIntegrity } = require("./lib/runtime/env-integrity");
 const { createAdminOrderMediaStorage } = require("./lib/admin-order-media-storage");
 const { getEntryOrderState } = require("./lib/admin-order-state");
@@ -2278,12 +2277,6 @@ async function main() {
         cache_hit: requestContext.cacheHit,
       };
       requestLogger.log(logLine);
-    });
-
-    // "close" also fires when the visitor leaves before the page is sent.
-    res.on("close", () => {
-      const watchedVisit = buildWatchedVisitLog(req, res, { completed: res.writableFinished });
-      if (watchedVisit) requestLogger.log(watchedVisit);
     });
 
     await runAuditContext({ method: req.method, route: String(req.url || "/").split("?")[0] }, () =>
