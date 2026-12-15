@@ -43,7 +43,10 @@ test("ten batch-two pages preserve facts, reviews, forms, schema and 28-page uni
       const withoutReviews = html.replace(markup(html, node => attr(node, "id") === "city-editorial-reviews")[0], "");
       assert.doesNotMatch(mainText(withoutReviews), /look no further|nestled|top-notch|[\u2013\u2014]|in this brief/i);
       const words = text.split(/\s+/).length;
-      assert.ok(words >= 1300 && words <= 1400, `${slug}: ${words}`);
+      const guideWords = city.guide ? mainText(`<main>${markup(html, node => cls(node, "city-guide"))[0]}</main>`).split(/\s+/).length : 0;
+      assert.ok(words - guideWords >= 1300 && words - guideWords <= 1400, `${slug}: ${words - guideWords}`);
+      assert.equal(guideWords > 0, slug === "wheaton");
+      if (guideWords) assert.ok(guideWords >= 400 && guideWords <= 600, `${slug}: guide ${guideWords} words`);
       assert.deepEqual(reviews(html), reviews(pages.naperville), slug);
       assert.equal(markup(html, node => attr(node, "data-city-review") !== undefined).length, 23);
       assert.deepEqual(markup(html, node => cls(node, "sg-rating")), markup(pages.naperville, node => cls(node, "sg-rating")));

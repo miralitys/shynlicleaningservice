@@ -46,7 +46,7 @@ test("seven city pages keep the Naperville structure, factual limits, FAQ schema
       const words = mainText(html).split(/\s+/).length;
       const guideWords = city.guide ? mainText(`<main>${markup(html, node => (attr(node, "class") || "").split(" ").includes("city-guide"))[0]}</main>`).split(/\s+/).length : 0;
       assert.ok(words - guideWords >= 1300 && words - guideWords <= 1400, `${slug}: ${words - guideWords} words`);
-      assert.equal(guideWords > 0, slug === "aurora");
+      assert.equal(guideWords > 0, ["aurora", "lombard"].includes(slug));
       if (guideWords) assert.ok(guideWords >= 400 && guideWords <= 600, `${slug}: guide ${guideWords} words`);
       const withoutReviews = html.replace(markup(html, node => attr(node, "id") === "city-editorial-reviews")[0], "");
       assert.doesNotMatch(mainText(withoutReviews), /in this brief|our \w+ brief|look no further|nestled|top-notch|[\u2013\u2014]/i);
