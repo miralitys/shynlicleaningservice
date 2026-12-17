@@ -73,6 +73,26 @@ test("keeps the fallback preference separate from profile and login updates", as
   assert.equal(row.interface_language, "en");
 });
 
+for (const useFallback of [false, true]) {
+  test(`stores initial English on creation without overwriting it on updates (${useFallback ? "fallback" : "users table"})`, async () => {
+    let row;
+    const client = createSupabaseAdminUsersClient({
+      env: { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "sb_secret_example123" },
+      fetch: async (url, options) => {
+        if (useFallback && new URL(url).pathname.endsWith("/admin_users")) {
+          return { ok: false, status: 404, text: async () => '{"code":"PGRST205"}' };
+        }
+        if (options.method === "POST") row = { ...row, ...JSON.parse(options.body) };
+        return { ok: true, text: async () => JSON.stringify(row ? [row] : []) };
+      },
+    });
+    const record = { id: "manager-en", staffId: "staff-en", role: "manager", status: "active", interfaceLanguage: "en" };
+    await client.upsertUser(record, { creating: true });
+    await client.upsertUser({ ...record, interfaceLanguage: "ru" });
+    assert.equal((await client.fetchSnapshot()).users[0].interfaceLanguage, "en");
+  });
+}
+
 test("uses apikey-only auth for opaque Supabase secret keys in the admin users client", async () => {
   const calls = [];
   const client = createSupabaseAdminUsersClient({
