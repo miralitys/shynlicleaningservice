@@ -30,6 +30,7 @@ const { createAccountRenderers } = require("./lib/account/render");
 const { createApiHandlers } = require("./lib/api/handlers");
 const { createAdminDomainHelpers } = require("./lib/admin/domain");
 const { createAdminRequestHandler } = require("./lib/admin/handlers");
+const { ADMIN_MY_SETTINGS_PATH } = require("./lib/admin/interface-language");
 const { createAdminPageRenderers } = require("./lib/admin/render-pages");
 const { createAdminSharedRenderers } = require("./lib/admin/render-shared");
 const {
@@ -212,6 +213,7 @@ const ADMIN_APP_ROUTES = new Set([
   ADMIN_PAYROLL_PATH,
   ADMIN_STAFF_PATH,
   ADMIN_SETTINGS_PATH,
+  ADMIN_MY_SETTINGS_PATH,
   ADMIN_QUOTE_OPS_PATH,
   "/admin/audit",
   "/admin/trash",

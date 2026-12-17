@@ -36,7 +36,9 @@
       "$" +
       result.totalPrice.toLocaleString("en-US", { maximumFractionDigits: 2 }) +
       (result.frequencyNotice
-        ? " (Every 3 weeks: тариф biweekly; менеджер может скорректировать)"
+        ? (document.documentElement?.lang === "en"
+          ? " (Every 3 weeks: biweekly rate. A manager can adjust it.)"
+          : " (Every 3 weeks: тариф biweekly; менеджер может скорректировать)")
         : "");
   }
   for (const name of ["input", "change"])

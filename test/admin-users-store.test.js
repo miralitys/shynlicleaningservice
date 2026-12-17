@@ -9,6 +9,26 @@ const assert = require("node:assert/strict");
 const { hashPassword } = require("../lib/admin-auth");
 const { createAdminUsersStore } = require("../lib/admin-users-store");
 
+test("a failed language save does not change the current account preference", async () => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "shynli-user-language-"));
+  const filePath = path.join(dir, "users.json");
+  const store = createAdminUsersStore({ filePath });
+  try {
+    const user = await store.createUser({ staffId: "demo-manager", email: "manager@example.test", role: "manager" });
+    await fsp.rename(filePath, `${filePath}.bak`);
+    await fsp.mkdir(filePath);
+    await assert.rejects(() => store.setInterfaceLanguage(user.id, "en"), { code: "EISDIR" });
+    assert.equal((await store.getUserById(user.id)).interfaceLanguage, "ru");
+    await fsp.rmdir(filePath);
+    await fsp.rename(`${filePath}.bak`, filePath);
+    await store.setInterfaceLanguage(user.id, "en");
+    const reopened = createAdminUsersStore({ filePath });
+    assert.equal((await reopened.getUserById(user.id)).interfaceLanguage, "en");
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("stores read-only viewers as non-employees", async () => {
   const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "shynli-viewer-store-"));
   const storePath = path.join(tempDir, "admin-users-store.json");

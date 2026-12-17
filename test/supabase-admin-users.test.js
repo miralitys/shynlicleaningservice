@@ -17,6 +17,62 @@ test("detects new opaque Supabase API keys for admin users persistence", () => {
   );
 });
 
+test("updates only the personal interface language in the dedicated users table", async () => {
+  let row = { id: "manager-en", status: "active", role: "manager", password_hash: "untouched" };
+  const client = createSupabaseAdminUsersClient({
+    env: { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "sb_secret_example123" },
+    fetch: async (url, options) => {
+      if (options.method === "PATCH") {
+        const params = new URL(url).searchParams;
+        assert.equal(params.get("id"), "eq.manager-en");
+        assert.equal(params.get("status"), "eq.active");
+        assert.deepEqual(JSON.parse(options.body), { interface_language: "en" });
+        row = { ...row, ...JSON.parse(options.body) };
+      }
+      return { ok: true, text: async () => JSON.stringify([row]) };
+    },
+  });
+  await client.setInterfaceLanguage("manager-en", "en");
+  const { users } = await client.fetchSnapshot();
+  assert.deepEqual(users.map(({ interfaceLanguage, role, passwordHash }) => ({ interfaceLanguage, role, passwordHash })),
+    [{ interfaceLanguage: "en", role: "manager", passwordHash: "untouched" }]);
+});
+
+test("keeps the fallback preference separate from profile and login updates", async () => {
+  const payload = { type: QUOTE_OPS_USER_KIND, custom: "keep", user: { id: "manager-en", role: "manager", passwordHash: "untouched" } };
+  let row = { id: "manager-en", code: "active", kind: QUOTE_OPS_USER_KIND, payload_for_retry: payload };
+  const client = createSupabaseAdminUsersClient({
+    env: { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "sb_secret_example123" },
+    fetch: async (url, options) => {
+      if (new URL(url).pathname.endsWith("/admin_users")) {
+        return { ok: false, status: 404, text: async () => '{"code":"PGRST205"}' };
+      }
+      if (options.method === "PATCH") {
+        const params = new URL(url).searchParams;
+        assert.equal(params.get("id"), "eq.manager-en");
+        assert.equal(params.get("kind"), `eq.${QUOTE_OPS_USER_KIND}`);
+        assert.equal(params.get("code"), "eq.active");
+        assert.deepEqual(JSON.parse(options.body), { interface_language: "en" });
+        if (row.code !== "active") return { ok: true, text: async () => "[]" };
+        row = { ...row, ...JSON.parse(options.body) };
+      }
+      if (options.method === "POST") {
+        const body = JSON.parse(options.body);
+        assert.equal(Object.hasOwn(body, "interface_language"), false);
+        row = { ...row, ...body };
+      }
+      return { ok: true, text: async () => JSON.stringify([row]) };
+    },
+  });
+  await client.setInterfaceLanguage("manager-en", "en");
+  assert.deepEqual(row.payload_for_retry, payload);
+  await client.upsertUser({ id: "manager-en", staffId: "staff-en", status: "active", role: "manager", interfaceLanguage: "ru" });
+  assert.equal((await client.fetchSnapshot()).users[0].interfaceLanguage, "en");
+  row.code = "inactive";
+  await assert.rejects(() => client.setInterfaceLanguage("manager-en", "en"));
+  assert.equal(row.interface_language, "en");
+});
+
 test("uses apikey-only auth for opaque Supabase secret keys in the admin users client", async () => {
   const calls = [];
   const client = createSupabaseAdminUsersClient({
